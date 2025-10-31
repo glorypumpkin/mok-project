@@ -1,0 +1,4 @@
+/venv/
+/dataset-reconstructed/
+/dataset-lfw_reconstructed/
+/__pycache__/
