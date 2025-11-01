@@ -17,9 +17,9 @@ FOLDER_PATH = "dataset-yalefaces"
 IMAGE_SIZE = (100, 100)
 OUTPUT_FOLDER = "dataset-reconstructed"
 
-def preprocess_images_yalefaces() -> Tuple[Dict[str, List[Dict[str, Any]]], Tuple[int, int]]:
+def preprocess_images_yalefaces(folder_path: str = FOLDER_PATH) -> Tuple[Dict[str, List[Dict[str, Any]]], Tuple[int, int]]:
     # get all the images in the folder
-    images = os.listdir(FOLDER_PATH)
+    images = os.listdir(folder_path)
     image_groups: Dict[str, List[Dict[str, Any]]] = {} 
     processed_count = 0
     # for each image, get the subject name
@@ -28,7 +28,7 @@ def preprocess_images_yalefaces() -> Tuple[Dict[str, List[Dict[str, Any]]], Tupl
         # get the subject id from the image name, the format is "subject00.emotion.png"
         subject_id = image.split(".")[0].split("subject")[1]
         # print(f"Subject id: {subject_id}")
-        with Image.open(os.path.join(FOLDER_PATH, image)) as img:
+        with Image.open(os.path.join(folder_path, image)) as img:
             preprocessed_image = preprocess_image(img.convert("RGB"), IMAGE_SIZE, create_flattened=True)
         if preprocessed_image and 'grayscale_image' in preprocessed_image:
             preprocessed_image['imageId'] = subject_id
@@ -155,7 +155,7 @@ if __name__ == "__main__":
     print("Starting anonymization process...")
 
     print("Preprocessing images...")
-    image_groups, (processed_count, total_images_count) = preprocess_images_yalefaces()
+    image_groups, (processed_count, total_images_count) = preprocess_images_yalefaces(folder_path=FOLDER_PATH)
     # print(f"Image groups: {image_groups}")
     print(f"Out of {total_images_count} images, {processed_count} were successfully preprocessed")
     
@@ -180,8 +180,8 @@ if __name__ == "__main__":
             continue
         
         print("Adding Laplacian noise to the projection and eigenvectors to ensure differential privacy...")
-        noised_projection = add_noise(projection, epsilon=1.0)
-        noised_eigenvectors = add_noise(eigenvectors, epsilon=25.0)
+        noised_projection = add_noise(projection, epsilon=4.0)
+        noised_eigenvectors = add_noise(eigenvectors, epsilon=4.0)
 
         print(f"Noised projection for subject {subject_id}: {noised_projection}")
         print(f"Noised eigenvectors for subject {subject_id}: {noised_eigenvectors}")
