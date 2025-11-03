@@ -17,7 +17,7 @@ FOLDER_PATH = "dataset-yalefaces"
 IMAGE_SIZE = (100, 100)
 OUTPUT_FOLDER = "dataset-reconstructed"
 
-def preprocess_images_yalefaces(folder_path: str = FOLDER_PATH) -> Tuple[Dict[str, List[Dict[str, Any]]], Tuple[int, int]]:
+def preprocess_images_yalefaces(folder_path: str) -> Tuple[Dict[str, List[Dict[str, Any]]], Tuple[int, int]]:
     # get all the images in the folder
     images = os.listdir(folder_path)
     image_groups: Dict[str, List[Dict[str, Any]]] = {} 
@@ -180,8 +180,8 @@ if __name__ == "__main__":
             continue
         
         print("Adding Laplacian noise to the projection and eigenvectors to ensure differential privacy...")
-        noised_projection = add_noise(projection, epsilon=4.0)
-        noised_eigenvectors = add_noise(eigenvectors, epsilon=4.0)
+        noised_projection = add_noise(projection, epsilon=1.0)
+        noised_eigenvectors = add_noise(eigenvectors, epsilon=25.0)
 
         print(f"Noised projection for subject {subject_id}: {noised_projection}")
         print(f"Noised eigenvectors for subject {subject_id}: {noised_eigenvectors}")
