@@ -19,8 +19,8 @@ def run_anonymization(
     output_dir: str,
     image_size: Tuple[int, int] = (100, 100),
     n_components_ratio: float = 0.8,
-    epsilon_projection: float = 4.0,
-    epsilon_eigenvectors: float = 4.0,
+    epsilon_projection: float = 0.4,
+    epsilon_eigenvectors: float = 0.4,
 ) -> None:
     """Run the anonymization (PEEP) pipeline and save reconstructed images.
 
@@ -126,14 +126,6 @@ def save_evaluation_artifacts(output: dict, save_dir: str, model_name: str) -> N
         print(f"Error while saving evaluation artifacts: {e}")
 
 
-def predict_single_image(controller: MLController, image_path: str) -> Tuple[str, float]:
-    """Run prediction on a single image file using the trained/saved model."""
-    with Image.open(image_path) as img:
-        image_np = np.array(img.convert("RGB"))
-    predicted_label, confidence = controller.predict_image(image_np)
-    return predicted_label, confidence
-
-
 def main():
     parser = argparse.ArgumentParser(
         description="End-to-end pipeline: anonymize images then train the model."
@@ -180,12 +172,6 @@ def main():
         default=25.0,
         help="Differential privacy epsilon for the noised eigenvectors.",
     )
-    parser.add_argument(
-        "--predict-image",
-        type=str,
-        default=None,
-        help="Optional: path to an image to predict after training.",
-    )
 
     args = parser.parse_args()
 
@@ -223,15 +209,6 @@ def main():
 
     print("\nTraining completed.")
     print(f"Model artifacts directory: {controller._model_save_dir}")
-
-    # Optional single-image prediction
-    if args.predict_image:
-        try:
-            label, conf = predict_single_image(controller, args.predict_image)
-            print(f"\nPrediction for '{args.predict_image}': {label} ({conf*100:.2f}%)")
-        except Exception as e:
-            print(f"Prediction failed for {args.predict_image}: {e}")
-
 
 if __name__ == "__main__":
     main()

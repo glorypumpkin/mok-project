@@ -160,7 +160,9 @@ if __name__ == "__main__":
     print(f"Out of {total_images_count} images, {processed_count} were successfully preprocessed")
     
     print("Starting PEEP (Privacy using Eigenface Perturbation)...")
-    n_components_ratio = 0.8
+    n_components_ratio = 0.7
+    epsilon_projection = 8.0
+    epsilon_eigenvectors = 8.0
 
     for subject_id, images in image_groups.items():
         flattened_images = [image['flattened_image'] for image in images] # list of flattened images for the subject
@@ -180,8 +182,8 @@ if __name__ == "__main__":
             continue
         
         print("Adding Laplacian noise to the projection and eigenvectors to ensure differential privacy...")
-        noised_projection = add_noise(projection, epsilon=1.0)
-        noised_eigenvectors = add_noise(eigenvectors, epsilon=25.0)
+        noised_projection = add_noise(projection, epsilon=epsilon_projection)
+        noised_eigenvectors = add_noise(eigenvectors, epsilon=epsilon_eigenvectors)
 
         print(f"Noised projection for subject {subject_id}: {noised_projection}")
         print(f"Noised eigenvectors for subject {subject_id}: {noised_eigenvectors}")

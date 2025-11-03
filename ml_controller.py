@@ -52,13 +52,13 @@ class MLController:
     #####--- create_model ---#####
     MODEL_NAME = 'simple_cnn_yale_anony_v1'
     MODEL_ARCHITECTURE = 'simple_cnn'
-    LEARNING_RATE = 0.001
-    EARLY_STOPPING_PATIENCE = 10
+    LEARNING_RATE = 0.1
+    EARLY_STOPPING_PATIENCE = 15
     TRANSFER_BASE_MODEL_NAME = 'MobileNetV2'
     TRANSFER_FREEZE_BASE = True
     #####--- train_model ---#####
-    BATCH_SIZE = 32
-    EPOCHS = 50
+    BATCH_SIZE = 64
+    EPOCHS = 80
     ##########################################
 
     # Data preparation
@@ -433,18 +433,18 @@ def create_model(
     )
     callbacks.append(checkpoint_callback)
 
-    if early_stopping_patience and early_stopping_patience > 0:
-        if show_logs: print(f"  - EarlyStopping: Activated with patience={early_stopping_patience}")
-        early_stopping_callback = EarlyStopping(
-            monitor='val_accuracy',
-            patience=early_stopping_patience,
-            mode='max',
-            restore_best_weights=True,
-            verbose=1
-        )
-        callbacks.append(early_stopping_callback)
-    else:
-        if show_logs: print("  - EarlyStopping: Disabled.")
+    # if early_stopping_patience and early_stopping_patience > 0:
+    #     if show_logs: print(f"  - EarlyStopping: Activated with patience={early_stopping_patience}")
+    #     early_stopping_callback = EarlyStopping(
+    #         monitor='val_accuracy',
+    #         patience=early_stopping_patience,
+    #         mode='max',
+    #         restore_best_weights=True,
+    #         verbose=1
+    #     )
+    #     callbacks.append(early_stopping_callback)
+    # else:
+    #     if show_logs: print("  - EarlyStopping: Disabled.")
 
     if log_dir:
         tensorboard_log_dir = os.path.join(log_dir, model_name + "_" + time.strftime("%Y%m%d-%H%M%S"))
@@ -650,7 +650,7 @@ def predict_image(
     model_save_dir: str = 'ml_models/trained/',
     model_name: str = 'simple_cnn_yale_anony_v1',
     input_shape: tuple = (100, 100, 1),
-    show_logs = False,
+    show_logs = True,
     ):
     """
     Loads the model and encoder, predicts the identity for an image.
