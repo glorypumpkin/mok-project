@@ -12,6 +12,6 @@ def predict_image(controller: MLController, image_path: str) -> Tuple[str, float
 
 if __name__ == "__main__":
     controller = MLController()
-    image_path = "dataset-reconstructed/07_1.png"
+    image_path = "dataset-reconstructed/16_12.png"
     predicted_label, confidence = predict_image(controller, image_path)
     print(f"Predicted label: {predicted_label}, Confidence: {confidence}")

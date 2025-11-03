@@ -58,7 +58,7 @@ class MLController:
     TRANSFER_FREEZE_BASE = True
     #####--- train_model ---#####
     BATCH_SIZE = 64
-    EPOCHS = 80
+    EPOCHS = 90
     ##########################################
 
     # Data preparation

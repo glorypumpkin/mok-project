@@ -3,3 +3,4 @@
 /dataset-lfw_reconstructed/
 /__pycache__/
 /data/
+/dataset-yalefaces/subject16*
