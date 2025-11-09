@@ -52,7 +52,7 @@ class MLController:
     #####--- create_model ---#####
     MODEL_NAME = 'simple_cnn_yale_anony_v1'
     MODEL_ARCHITECTURE = 'simple_cnn'
-    LEARNING_RATE = 0.1
+    LEARNING_RATE = 0.01
     EARLY_STOPPING_PATIENCE = 15
     TRANSFER_BASE_MODEL_NAME = 'MobileNetV2'
     TRANSFER_FREEZE_BASE = True
@@ -650,7 +650,7 @@ def predict_image(
     model_save_dir: str = 'ml_models/trained/',
     model_name: str = 'simple_cnn_yale_anony_v1',
     input_shape: tuple = (100, 100, 1),
-    show_logs = True,
+    show_logs = False,
     ):
     """
     Loads the model and encoder, predicts the identity for an image.

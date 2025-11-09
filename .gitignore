@@ -4,3 +4,4 @@
 /__pycache__/
 /data/
 /dataset-yalefaces/subject16*
+/dataset-dp-svd/

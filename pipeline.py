@@ -9,10 +9,12 @@ import numpy as np
 from PIL import Image
 
 # Import modules from the project
-import anonymization_process as ap
+import anonymization_process_peep as ap
+from image_preprocessing import preprocess_images_yalefaces
 from data_loader import load_anonymized_images_flat, load_label_encoder
 from ml_controller import MLController
-
+from config import FOLDER_PATH, OUTPUT_FOLDER
+from run_dp_svd import run_dp_svd
 
 def run_anonymization(
     input_dir: str,
@@ -29,11 +31,9 @@ def run_anonymization(
     """
     # Ensure output directory exists and configure anonymization module constants
     os.makedirs(output_dir, exist_ok=True)
-    ap.OUTPUT_FOLDER = output_dir
-    ap.IMAGE_SIZE = image_size
 
     print("Preprocessing images for anonymization...")
-    image_groups, (processed_count, total_images_count) = ap.preprocess_images_yalefaces(folder_path=input_dir)
+    image_groups, (processed_count, total_images_count) = preprocess_images_yalefaces(folder_path=input_dir, image_size=image_size)
     print(f"Out of {total_images_count} images, {processed_count} were successfully preprocessed")
 
     for subject_id, images in image_groups.items():
@@ -57,14 +57,14 @@ def run_anonymization(
         reconstructed_images = ap.run_reconstruction(
             pca_object,
             noised_projection,
-            ap.IMAGE_SIZE,
+            image_size,
             noised_eigenvectors,
         )
         if not reconstructed_images:
             print(f"Error reconstructing images for subject {subject_id}; skipping.")
             continue
 
-        ap.save_images(reconstructed_images, subject_id)
+        ap.save_images(reconstructed_images, subject_id, output_folder=output_dir)
 
     print("Anonymization process completed.")
 
@@ -133,13 +133,13 @@ def main():
     parser.add_argument(
         "--input-dir",
         type=str,
-        default=ap.FOLDER_PATH if hasattr(ap, "FOLDER_PATH") else "dataset-yalefaces",
+        default=FOLDER_PATH,
         help="Directory containing original images to anonymize (subjects grouped or flat).",
     )
     parser.add_argument(
         "--output-dir",
         type=str,
-        default=ap.OUTPUT_FOLDER if hasattr(ap, "OUTPUT_FOLDER") else "dataset-reconstructed",
+        default=OUTPUT_FOLDER,
         help="Directory where anonymized images will be saved.",
     )
     parser.add_argument(
@@ -178,18 +178,19 @@ def main():
     image_size = (args.img_width, args.img_height)
 
     print("\n=== STEP 1/2: Anonymization ===")
-    run_anonymization(
-        input_dir=args.input_dir,
-        output_dir=args.output_dir,
-        image_size=image_size,
-        n_components_ratio=args.n_components_ratio,
-        epsilon_projection=args.epsilon_projection,
-        epsilon_eigenvectors=args.epsilon_eigenvectors,
-    )
+    # run_anonymization(
+    #     input_dir=args.input_dir,
+    #     output_dir=args.output_dir,
+    #     image_size=image_size,
+    #     n_components_ratio=args.n_components_ratio,
+    #     epsilon_projection=args.epsilon_projection,
+    #     epsilon_eigenvectors=args.epsilon_eigenvectors,
+    # )
+    run_dp_svd(input_dir=args.input_dir, output_dir="dataset-dp-svd", image_size=image_size)
 
     print("\n=== STEP 2/2: Training ===")
     controller = run_training(
-        data_dir=args.output_dir,
+        data_dir="dataset-dp-svd",
         img_width=args.img_width,
         img_height=args.img_height,
     )
