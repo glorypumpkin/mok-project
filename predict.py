@@ -44,7 +44,9 @@ if __name__ == "__main__":
         predicted_label, confidence = predict_image(controller, image_path)
         confidenceToFloat = float(confidence)
         validation_results.append({"predicted_label": predicted_label == subject_id, "confidence": f"{confidenceToFloat:.4f}"})
-        print(f"Validation result for {subject_id}: {predicted_label == subject_id}, Confidence: {confidenceToFloat:.4f}")
+        print(f"Validation result for {subject_id}: {predicted_label == subject_id}")
+        print(f"Predicted label: {predicted_label}, Confidence: {confidenceToFloat:.4f}")
         
     print(f"Validation results: {validation_results}")
     plot_predictions(validation_results)
+    print(f"Validation results: {validation_results}")

@@ -52,13 +52,22 @@ class MLController:
     #####--- create_model ---#####
     MODEL_NAME = 'simple_cnn_yale_anony_v1'
     MODEL_ARCHITECTURE = 'simple_cnn'
-    LEARNING_RATE = 0.01
+    #####--- train_model ---#####
+
+    # for dp-svd anonymization
+    LEARNING_RATE = 0.1
+    BATCH_SIZE = 64
+    EPOCHS = 95
+
+    # for peep anonymization
+    # LEARNING_RATE = 0.1
+    # BATCH_SIZE = 64
+    # EPOCHS = 95
+
     EARLY_STOPPING_PATIENCE = 15
     TRANSFER_BASE_MODEL_NAME = 'MobileNetV2'
     TRANSFER_FREEZE_BASE = True
-    #####--- train_model ---#####
-    BATCH_SIZE = 64
-    EPOCHS = 90
+    
     ##########################################
 
     # Data preparation

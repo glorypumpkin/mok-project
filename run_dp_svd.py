@@ -4,7 +4,7 @@ from image_preprocessing import preprocess_images_yalefaces
 from typing import Tuple
 import os
 
-def run_dp_svd(input_dir: str, output_dir: str, image_size: Tuple[int, int] = (100, 100)):
+def run_dp_svd(input_dir: str, output_dir: str, image_size: Tuple[int, int] = (100, 100), epsilon: float = 0.4):
 
     print("Preprocessing images for anonymization...")
     image_groups, (processed_count, total_images_count) = preprocess_images_yalefaces(folder_path=input_dir, image_size=image_size)
@@ -17,7 +17,7 @@ def run_dp_svd(input_dir: str, output_dir: str, image_size: Tuple[int, int] = (1
         flattened_images_array = np.array(flattened_images, dtype=np.float32)
 
         # assume flattened_images: (num_images, 10000)
-        anonymizer = DPSVDAnonymizer(epsilon=0.1, n_singular_values=6, image_size=(100, 100))
+        anonymizer = DPSVDAnonymizer(epsilon=epsilon, n_singular_values=6, image_size=(100, 100))
 
         dp_svd_images = anonymizer.anonymize_images(flattened_images_array)
 

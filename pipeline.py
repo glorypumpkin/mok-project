@@ -179,6 +179,12 @@ def main():
         default=25.0,
         help="Differential privacy epsilon for the noised eigenvectors.",
     )
+    parser.add_argument(
+        "--epsilon-dp-svd",
+        type=float,
+        default=0.19,
+        help="Differential privacy epsilon for the DP-SVD anonymization.",
+    )
 
     args = parser.parse_args()
 
@@ -200,6 +206,7 @@ def main():
             input_dir=args.input_dir,
             output_dir="dataset-dp-svd",
             image_size=image_size,
+            epsilon=args.epsilon_dp_svd,
         )
         anonymized_dir = "dataset-dp-svd"
 
