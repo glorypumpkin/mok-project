@@ -16,7 +16,7 @@ class DatabaseController:
 
     # Dataset directories
     ORIGINAL_DIR = "dataset-yalefaces"        # original YaleFaces images
-    ANONYMIZED_DIR = "dataset-reconstructed"  # anonymized images (output of pipeline)
+    ANONYMIZED_DIR = "dataset-peep"  # anonymized images (output of pipeline)
 
     def __init__(self, path=os.path.join("data", "gui_database.db")):
         self.path = os.path.abspath(path)

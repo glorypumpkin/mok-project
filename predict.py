@@ -2,8 +2,9 @@ from PIL import Image
 import numpy as np
 from typing import Tuple
 from ml_controller import MLController
+import matplotlib.pyplot as plt
 
-IMAGE_FOLDER = "dataset-dp-svd"
+IMAGE_FOLDER = "dataset-peep"
 SUBJECT_IDS = ["01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12", "13", "14", "15"]
 
 def predict_image(controller: MLController, image_path: str) -> Tuple[str, float]:
@@ -13,9 +14,37 @@ def predict_image(controller: MLController, image_path: str) -> Tuple[str, float
     predicted_label, confidence = controller.predict_image(image_np)
     return predicted_label, confidence
 
+def plot_predictions(validation_results: list) -> None:
+
+    plt.figure(figsize=(10, 4))
+    # Create a bar chart of the validation results
+    success_results = [1 if result["predicted_label"] else 0 for result in validation_results]
+    failure_results = [0 if result["predicted_label"] else 1 for result in validation_results]
+    confidence_results = [float(result["confidence"]) for result in validation_results]
+
+
+    plt.ylim(min(confidence_results) - 0.01, max(confidence_results) + 0.01)
+    plt.plot(range(len(validation_results)), confidence_results, color="blue")
+    plt.bar(range(len(success_results)), success_results, color="green")
+    plt.bar(range(len(failure_results)), failure_results, bottom=success_results, color="red")
+
+    plt.legend(["Confidence", "Success", "Failure"])
+    plt.title("Validation Results")
+    plt.xlabel("Subject ID")
+    plt.ylabel("Confidence")    
+
+    # Save the plot to a file
+    plt.savefig("data/validation_results.png")
+    plt.close()    
 if __name__ == "__main__":
     controller = MLController()
+    validation_results = []
     for subject_id in SUBJECT_IDS:
         image_path = f"{IMAGE_FOLDER}/{subject_id}_1.png"
         predicted_label, confidence = predict_image(controller, image_path)
-        print(f"Subject {subject_id}: Predicted label: {predicted_label}, Confidence: {confidence}")
+        confidenceToFloat = float(confidence)
+        validation_results.append({"predicted_label": predicted_label == subject_id, "confidence": f"{confidenceToFloat:.4f}"})
+        print(f"Validation result for {subject_id}: {predicted_label == subject_id}, Confidence: {confidenceToFloat:.4f}")
+        
+    print(f"Validation results: {validation_results}")
+    plot_predictions(validation_results)

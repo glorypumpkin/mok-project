@@ -59,7 +59,7 @@ def run_anonymization(
 if __name__ == "__main__":
     run_anonymization(
         input_dir="dataset-yalefaces",
-        output_dir="dataset-reconstructed",
+        output_dir="dataset-peep",
         image_size=(100, 100),
         n_components_ratio=0.8,
         epsilon_projection=1.0,

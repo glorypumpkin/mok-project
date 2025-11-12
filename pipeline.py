@@ -131,6 +131,13 @@ def main():
         description="End-to-end pipeline: anonymize images then train the model."
     )
     parser.add_argument(
+        "--method",
+        type=str,
+        choices=["dp_svd", "peep"],
+        default="peep",
+        help="Anonymization method to use: 'dp_svd' or 'peep'.",
+    )
+    parser.add_argument(
         "--input-dir",
         type=str,
         default=FOLDER_PATH,
@@ -177,20 +184,28 @@ def main():
 
     image_size = (args.img_width, args.img_height)
 
-    print("\n=== STEP 1/2: Anonymization ===")
-    # run_anonymization(
-    #     input_dir=args.input_dir,
-    #     output_dir=args.output_dir,
-    #     image_size=image_size,
-    #     n_components_ratio=args.n_components_ratio,
-    #     epsilon_projection=args.epsilon_projection,
-    #     epsilon_eigenvectors=args.epsilon_eigenvectors,
-    # )
-    run_dp_svd(input_dir=args.input_dir, output_dir="dataset-dp-svd", image_size=image_size)
+    print(f"\n=== STEP 1/2: Anonymization ({args.method}) ===")
+    if args.method == "peep":
+        run_anonymization(
+            input_dir=args.input_dir,
+            output_dir=args.output_dir,
+            image_size=image_size,
+            n_components_ratio=args.n_components_ratio,
+            epsilon_projection=args.epsilon_projection,
+            epsilon_eigenvectors=args.epsilon_eigenvectors,
+        )
+        anonymized_dir = args.output_dir
+    else:
+        run_dp_svd(
+            input_dir=args.input_dir,
+            output_dir="dataset-dp-svd",
+            image_size=image_size,
+        )
+        anonymized_dir = "dataset-dp-svd"
 
     print("\n=== STEP 2/2: Training ===")
     controller = run_training(
-        data_dir="dataset-dp-svd",
+        data_dir=anonymized_dir,
         img_width=args.img_width,
         img_height=args.img_height,
     )
