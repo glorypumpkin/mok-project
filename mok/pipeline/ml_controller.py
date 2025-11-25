@@ -55,16 +55,21 @@ class MLController:
     #####--- train_model ---#####
 
     # for dp-svd anonymization
-    LEARNING_RATE = 0.1
-    BATCH_SIZE = 64
-    EPOCHS = 95
+    # LEARNING_RATE = 0.1
+    # BATCH_SIZE = 64
+    # EPOCHS = 95
 
     # for peep anonymization
     # LEARNING_RATE = 0.1
     # BATCH_SIZE = 64
     # EPOCHS = 95
 
-    EARLY_STOPPING_PATIENCE = 15
+    # for k-same-pixel anonymization
+    LEARNING_RATE = 0.001
+    BATCH_SIZE = 32
+    EPOCHS = 160
+
+    EARLY_STOPPING_PATIENCE = 20
     TRANSFER_BASE_MODEL_NAME = 'MobileNetV2'
     TRANSFER_FREEZE_BASE = True
     

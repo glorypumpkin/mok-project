@@ -2,3 +2,4 @@
 /data/
 /datasets/
 *_pycache__/
+/mok.egg-info/

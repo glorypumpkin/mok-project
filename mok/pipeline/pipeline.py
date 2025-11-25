@@ -14,7 +14,8 @@ from mok.preprocessing.image_preprocessing import preprocess_images_yalefaces
 from mok.data.data_loader import load_anonymized_images_flat, load_label_encoder
 from mok.pipeline.ml_controller import MLController
 from mok.config.settings import FOLDER_PATH, OUTPUT_FOLDER
-from scripts.dp_svd import run_dp_svd
+from mok.scripts.dp_svd import run_dp_svd
+from mok.scripts.k_same_pixel import run_k_same_pixel
 
 def run_anonymization(
     input_dir: str,
@@ -133,9 +134,9 @@ def main():
     parser.add_argument(
         "--method",
         type=str,
-        choices=["dp_svd", "peep"],
+        choices=["dp_svd", "peep", "k_same_pixel"],
         default="peep",
-        help="Anonymization method to use: 'dp_svd' or 'peep'.",
+        help="Anonymization method to use: 'dp_svd' or 'peep' or 'k_same_pixel'.",
     )
     parser.add_argument(
         "--input-dir",
@@ -185,6 +186,12 @@ def main():
         default=0.19,
         help="Differential privacy epsilon for the DP-SVD anonymization.",
     )
+    parser.add_argument(
+        "--k",
+        type=int,
+        default=5,
+        help="Number of images to group for k-same-pixel anonymization.",
+    )
 
     args = parser.parse_args()
 
@@ -194,13 +201,21 @@ def main():
     if args.method == "peep":
         run_anonymization(
             input_dir=args.input_dir,
-            output_dir=args.output_dir,
+            output_dir="datasets/peep",
             image_size=image_size,
             n_components_ratio=args.n_components_ratio,
             epsilon_projection=args.epsilon_projection,
             epsilon_eigenvectors=args.epsilon_eigenvectors,
         )
-        anonymized_dir = args.output_dir
+        anonymized_dir = "datasets/peep"
+    elif args.method == "k_same_pixel":
+        run_k_same_pixel(
+            input_dir=args.input_dir,
+            output_dir="datasets/k_same_pixel_faces",
+            image_size=image_size,
+            k=args.k,
+        )
+        anonymized_dir = "datasets/k_same_pixel_faces"
     else:
         run_dp_svd(
             input_dir=args.input_dir,
