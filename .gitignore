@@ -1,7 +1,4 @@
 /venv/
-/dataset-peep/
-/dataset-lfw_reconstructed/
-/__pycache__/
 /data/
-/dataset-yalefaces/subject16*
-/dataset-dp-svd/
+/datasets/
+*_pycache__/
