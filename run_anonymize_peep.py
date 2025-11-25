@@ -7,10 +7,10 @@ from image_preprocessing import preprocess_images_yalefaces
 def run_anonymization(
     input_dir: str,
     output_dir: str,
+    epsilon_projection: float,
+    epsilon_eigenvectors: float,
     image_size: Tuple[int, int] = (100, 100),
     n_components_ratio: float = 0.8,
-    epsilon_projection: float = 0.4,
-    epsilon_eigenvectors: float = 0.4,
 ) -> None:
     """Run the anonymization (PEEP) pipeline and save reconstructed images.
 
@@ -62,6 +62,6 @@ if __name__ == "__main__":
         output_dir="dataset-peep",
         image_size=(100, 100),
         n_components_ratio=0.8,
-        epsilon_projection=1.0,
-        epsilon_eigenvectors=25.0,
+        epsilon_projection=0.3,
+        epsilon_eigenvectors=0.3,
     )

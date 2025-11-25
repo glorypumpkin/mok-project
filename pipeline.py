@@ -21,8 +21,8 @@ def run_anonymization(
     output_dir: str,
     image_size: Tuple[int, int] = (100, 100),
     n_components_ratio: float = 0.8,
-    epsilon_projection: float = 0.4,
-    epsilon_eigenvectors: float = 0.4,
+    epsilon_projection: float = 0.3,
+    epsilon_eigenvectors: float = 0.3,
 ) -> None:
     """Run the anonymization (PEEP) pipeline and save reconstructed images.
 
