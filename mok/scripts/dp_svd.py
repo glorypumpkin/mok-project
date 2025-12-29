@@ -17,7 +17,7 @@ def run_dp_svd(input_dir: str, output_dir: str, image_size: Tuple[int, int] = (1
         flattened_images_array = np.array(flattened_images, dtype=np.float32)
 
         # assume flattened_images: (num_images, 10000)
-        anonymizer = DPSVDAnonymizer(epsilon=epsilon, n_singular_values=12, image_size=(100, 100))
+        anonymizer = DPSVDAnonymizer(epsilon=epsilon, n_singular_values=4, image_size=(100, 100), block_size=20)
 
         dp_svd_images = anonymizer.anonymize_images(flattened_images_array)
 

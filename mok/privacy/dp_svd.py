@@ -1,7 +1,7 @@
 import numpy as np
 import os
 from typing import List, Optional, Tuple
-from PIL import Image
+from PIL import Image, ImageFilter
 import matplotlib.pyplot as plt
 from mok.preprocessing.utils_image import (
     pillow_image_to_bytes,
@@ -25,6 +25,7 @@ class DPSVDAnonymizer:
         epsilon: float = 0.1,
         n_singular_values: int = 6,
         image_size: Tuple[int, int] = (100, 100),
+        block_size: Optional[int] = None,
     ) -> None:
         if epsilon <= 0:
             raise ValueError("epsilon must be > 0")
@@ -34,47 +35,78 @@ class DPSVDAnonymizer:
         self.epsilon = float(epsilon)
         self.n_singular_values = int(n_singular_values)
         self.image_size = image_size
+        self.block_size = block_size
 
     # ------------------------------------------------------------------
     # CORE DP-SVD MECHANISM
     # ------------------------------------------------------------------
 
-    def _dp_svd_one(self, img: np.ndarray) -> np.ndarray:
-        """Apply DP-SVD to a single grayscale image in [0, 1]."""
-        m, n = img.shape
-        U, S, Vt = np.linalg.svd(img, full_matrices=False)
+    def _apply_dp_svd(self, matrix: np.ndarray, k_vals: int, eps: float) -> np.ndarray:
+        """Apply DP-SVD logic to a 2D matrix."""
+        U, S, Vt = np.linalg.svd(matrix, full_matrices=False)
 
         # keep top-k singular values
-        k = min(self.n_singular_values, len(S))
+        k = min(k_vals, len(S))
         U_k = U[:, :k]
         Vt_k = Vt[:k, :]
         S_k = S[:k]
 
         # add Laplace noise to singular values
-        scale = 1.0 / self.epsilon
+        # Sensitivity of singular values is 1 for [0, 1] range changes
+        scale = 1.0 / eps
         noise = np.random.laplace(0, scale, k)
         S_noisy = np.clip(S_k + noise, 0, None)
 
-        # reconstruct obfuscated image
-        recon = (U_k * S_noisy) @ Vt_k
+        # reconstruct obfuscated matrix
+        return (U_k * S_noisy) @ Vt_k
 
-        # normalize to [0, 1]
-        recon -= recon.min()
-        recon /= recon.max() + 1e-8
-        return np.clip(recon, 0, 1)
+    def _dp_svd_one(self, img: np.ndarray, denoise: bool = False) -> np.ndarray:
+        """Apply DP-SVD to a single grayscale image in [0, 1]."""
+        if self.block_size is None:
+            recon = self._apply_dp_svd(img, self.n_singular_values, self.epsilon)
+        else:
+            # Block-based DP-SVD (better preserves local features)
+            h, w = img.shape
+            bs = self.block_size
+            recon = np.zeros_like(img)
+            
+            for i in range(0, h, bs):
+                for j in range(0, w, bs):
+                    block = img[i:i+bs, j:j+bs]
+                    bh, bw = block.shape
+                    
+                    # Handle blocks at the edges
+                    if bh < bs or bw < bs:
+                        padded = np.pad(block, ((0, bs-bh), (0, bs-bw)), mode='edge')
+                        dp_padded = self._apply_dp_svd(padded, self.n_singular_values, self.epsilon)
+                        recon[i:i+bh, j:j+bw] = dp_padded[:bh, :bw]
+                    else:
+                        recon[i:i+bs, j:j+bs] = self._apply_dp_svd(block, self.n_singular_values, self.epsilon)
+
+        # Robust normalization to [0, 1]
+        recon = np.clip(recon, 0, 1)
+
+        if denoise:
+            # Simple denoising using a Median Filter to smooth out Laplace noise artifacts
+            pil_img = Image.fromarray((recon * 255).astype(np.uint8), mode='L')
+            pil_img = pil_img.filter(ImageFilter.MedianFilter(size=3))
+            recon = np.array(pil_img).astype(np.float32) / 255.0
+
+        return recon
 
     # ------------------------------------------------------------------
     # PUBLIC API
     # ------------------------------------------------------------------
 
     def anonymize_images(
-        self, flattened_images: np.ndarray
+        self, flattened_images: np.ndarray, denoise: bool = False
     ) -> np.ndarray:
         """
         Apply DP-SVD anonymization to a stack of flattened grayscale images.
 
         Args:
             flattened_images (np.ndarray): Shape (num_images, n_pixels)
+            denoise (bool): Whether to apply a denoising filter after reconstruction.
 
         Returns:
             np.ndarray: Anonymized (flattened) images.
@@ -85,7 +117,7 @@ class DPSVDAnonymizer:
         anonymized = np.zeros_like(flattened_images, dtype=np.float32)
         for idx in range(n_images):
             img = flattened_images[idx].reshape(height, width)
-            dp_img = self._dp_svd_one(img)
+            dp_img = self._dp_svd_one(img, denoise=denoise)
             anonymized[idx] = dp_img.flatten()
         return anonymized
 
