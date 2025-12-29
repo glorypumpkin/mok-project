@@ -62,6 +62,6 @@ if __name__ == "__main__":
         output_dir="datasets/peep",
         image_size=(100, 100),
         n_components_ratio=0.8,
-        epsilon_projection=0.3,
-        epsilon_eigenvectors=0.3,
+        epsilon_projection=1.0,
+        epsilon_eigenvectors=25.0,
     )
