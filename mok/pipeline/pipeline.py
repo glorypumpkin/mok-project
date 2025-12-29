@@ -183,7 +183,7 @@ def main():
     parser.add_argument(
         "--epsilon-dp-svd",
         type=float,
-        default=0.25,
+        default=0.4,
         help="Differential privacy epsilon for the DP-SVD anonymization.",
     )
     parser.add_argument(

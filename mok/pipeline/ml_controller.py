@@ -57,7 +57,7 @@ class MLController:
     # for dp-svd anonymization
     LEARNING_RATE = 0.0005 
     BATCH_SIZE = 16
-    EPOCHS = 140
+    EPOCHS = 100
 
     # for k-same-pixel and peep anonymization
     # LEARNING_RATE = 0.001
