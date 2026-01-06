@@ -6,9 +6,9 @@ This repository orchestrates a reproducible image anonymization workflow that fe
 
 ## Anonymization Methods
 
-- **PEEP (Per-Subject Eigenfaces with Noise)** – The default anonymization path in `pipeline.py`. Each subject’s stack of images is projected onto a reduced eigenface basis (`n_components_ratio`, default `0.8`), and noise is applied separately to the projection (`epsilon_projection`, default `1.0`) and the eigenvectors (`epsilon_eigenvectors`, default `25.0`).
-- **DP-SVD** – A fast differential privacy SVD from `mok/scripts/dp_svd.py`. It introduces noise using `epsilon_dp_svd` (default `0.4`) before reconstructing the images.
-- **K-Same-Pixel** – Groups `k` images per subject (`k` default `5`) and averages them per pixel to hide identifying information while keeping the general structure.
+- **PEEP (Per-Subject Eigenfaces with Noise)** – The default anonymization path in `pipeline.py`. Each subject’s stack of images is projected onto a reduced eigenface basis (`n_components_ratio`, default `0.8`), and noise is applied separately to the projection (`epsilon_projection`, default `1.0`) and the eigenvectors (`epsilon_eigenvectors`, default `10.0`).
+- **DP-SVD** – A fast differential privacy SVD from `mok/scripts/dp_svd.py`. It introduces noise using `epsilon_dp_svd` (default `0.4`) before reconstructing the images. It also uses `n_singular_values` (default `15`) and `block_size` (default `25`) to control the noise and the reconstruction quality.
+- **K-Same-Pixel** – Groups `k` images per subject (`k` default `10`) and averages them per pixel to hide identifying information while keeping the general structure.
 
 Each method writes its outputs to a dedicated subfolder under `datasets/` (`peep`, `dp_svd`, or `k_same_pixel_faces`), which then becomes the training set for the downstream model.
 
@@ -25,9 +25,11 @@ python -m mok.pipeline.pipeline \
   --img-height 100 \
   --n-components-ratio 0.8 \
   --epsilon-projection 1.0 \
-  --epsilon-eigenvectors 25.0 \
+  --epsilon-eigenvectors 10.0 \
   --epsilon-dp-svd 0.4 \
-  --k 5
+  --k 10 \
+  --n-singular-values 15 \
+  --block-size 25
 ```
 
 - `--method` swaps between `peep`, `dp_svd`, and `k_same_pixel`.
@@ -68,17 +70,19 @@ Training relies on a `100×100` grayscale `simple_cnn_yale_anony_v1` model with:
 - Input shape: `(100, 100, 1)`
 - Division strategy: `stratified` with test `0.2`, validation `0.15`, and `random_state = 42`
 - `N_TRAIN_PER_SUBJECT = 7` (controls the fixed per-subject quota when constructing splits)
-- Learning rate: `0.0005` for DP-SVD, `0.001` for PEEP or K-Same-Pixel
-- Batch size: `16` for DP-SVD, `32` otherwise
-- Epochs: `100` for DP-SVD, `180` for the other methods
+- Learning rate: `0.0005`
+- Batch size: `16`
+- Epochs: `140`
 - Early stopping patience: `20` epochs
 - Transfer base: `MobileNetV2` (frozen by default if transfer learning is active)
 - Privacy epsilons:
   - `epsilon_projection = 1.0` (default noise for projections in PEEP)
-  - `epsilon_eigenvectors = 25.0` (noise for eigenvectors in PEEP)
+  - `epsilon_eigenvectors = 10.0` (noise for eigenvectors in PEEP)
   - `epsilon_dp_svd = 0.4` (noise scale for DP-SVD reconstructions)
-  - `k = 5` (group size for k-same-pixel)
+  - `k = 10` (group size for k-same-pixel)
   - `n_components_ratio = 0.8` (fraction of eigenfaces retained per subject)
+  - `n_singular_values = 15` (number of singular values to keep for DP-SVD)
+  - `block_size = 25` (size of the blocks for block-based DP-SVD)
 
 ## Testing Backgrounds, Lighting, and Expressions
 
@@ -86,5 +90,3 @@ Training relies on a `100×100` grayscale `simple_cnn_yale_anony_v1` model with:
 - The `anonymize_my_face_images()` helper emits PNGs under `--my-face-anonymized-dir/<method>`, so you can visually confirm how each anonymization handles those variations before inference.
 - Compare the logs and saved plots (`data/results/validation_results_*.png`) across combinations (PEEP vs. DP-SVD vs. K-Same-Pixel) to spot environments where models become brittle.
 - Use `--my-face-anonymization none` to isolate the base recognition performance without re-anonymizing the evaluation set, then progressively reintroduce privacy noise to study the trade-offs in confidence.
-
-
