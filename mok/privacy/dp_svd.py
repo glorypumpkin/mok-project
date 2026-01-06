@@ -17,14 +17,14 @@ class DPSVDAnonymizer:
     Args:
         epsilon (float): Privacy parameter (smaller = stronger noise).
         n_singular_values (int): Number of singular values to perturb.
-        image_size (tuple): (width, height) of each input image.
+        image_size (tuple): (height, width) of each input image.
     """
 
     def __init__(
         self,
         epsilon: float = 0.1,
         n_singular_values: int = 6,
-        image_size: Tuple[int, int] = (100, 100),
+        image_size: Tuple[int, int] = (100, 100),  # (height, width)
         block_size: Optional[int] = None,
     ) -> None:
         if epsilon <= 0:
@@ -112,7 +112,7 @@ class DPSVDAnonymizer:
             np.ndarray: Anonymized (flattened) images.
         """
         n_images, n_pixels = flattened_images.shape
-        width, height = self.image_size
+        height, width = self.image_size  # (height, width)
 
         anonymized = np.zeros_like(flattened_images, dtype=np.float32)
         for idx in range(n_images):
@@ -138,7 +138,7 @@ class DPSVDAnonymizer:
         if not os.path.exists(output_folder):
             os.makedirs(output_folder)
 
-        width, height = self.image_size
+        height, width = self.image_size  # (height, width)
         n_images = anonymized_images.shape[0]
 
         for i in range(n_images):
@@ -164,7 +164,7 @@ class DPSVDAnonymizer:
         """
         Convert anonymized image arrays to Base64-encoded PNGs.
         """
-        width, height = target_image_size
+        height, width = target_image_size  # (height, width)
         results = []
         for recon_flat in anonymized_images:
             try:

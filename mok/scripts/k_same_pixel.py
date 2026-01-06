@@ -5,7 +5,7 @@ from typing import Tuple
 import os
 
 
-def run_k_same_pixel(input_dir: str, output_dir: str, image_size: Tuple[int, int] = (100, 100), k: int = 3):
+def run_k_same_pixel(input_dir: str, output_dir: str, k: int, image_size: Tuple[int, int] = (100, 100)):
 
     print("Preprocessing images for anonymization...")
     image_groups, (processed_count, total_images_count) = preprocess_images_yalefaces(folder_path=input_dir, image_size=image_size)
@@ -28,4 +28,4 @@ def run_k_same_pixel(input_dir: str, output_dir: str, image_size: Tuple[int, int
 
 
 if __name__ == "__main__":
-    run_k_same_pixel(input_dir="datasets/yalefaces", output_dir="datasets/k_same_pixel_faces", image_size=(100, 100), k=5)
+    run_k_same_pixel(input_dir="datasets/yalefaces", output_dir="datasets/k_same_pixel_faces", k=10, image_size=(100, 100))

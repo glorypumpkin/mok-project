@@ -57,12 +57,7 @@ class MLController:
     # for dp-svd anonymization
     LEARNING_RATE = 0.0005 
     BATCH_SIZE = 16
-    EPOCHS = 120
-
-    # for k-same-pixel and peep anonymization
-    # LEARNING_RATE = 0.001
-    # BATCH_SIZE = 32
-    # EPOCHS = 180
+    EPOCHS = 140
 
     EARLY_STOPPING_PATIENCE = 20
     TRANSFER_BASE_MODEL_NAME = 'MobileNetV2'

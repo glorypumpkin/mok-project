@@ -4,7 +4,7 @@ from mok.preprocessing.image_preprocessing import preprocess_images_yalefaces
 from typing import Tuple
 import os
 
-def run_dp_svd(input_dir: str, output_dir: str, image_size: Tuple[int, int] = (100, 100), epsilon: float = 0.4):
+def run_dp_svd(input_dir: str, output_dir: str, epsilon: float, n_singular_values: int, block_size: int, image_size: Tuple[int, int]):
 
     print("Preprocessing images for anonymization...")
     image_groups, (processed_count, total_images_count) = preprocess_images_yalefaces(folder_path=input_dir, image_size=image_size)
@@ -17,7 +17,7 @@ def run_dp_svd(input_dir: str, output_dir: str, image_size: Tuple[int, int] = (1
         flattened_images_array = np.array(flattened_images, dtype=np.float32)
 
         # assume flattened_images: (num_images, 10000)
-        anonymizer = DPSVDAnonymizer(epsilon=epsilon, n_singular_values=4, image_size=(100, 100), block_size=20)
+        anonymizer = DPSVDAnonymizer(epsilon=epsilon, n_singular_values=n_singular_values, image_size=image_size, block_size=block_size)
 
         dp_svd_images = anonymizer.anonymize_images(flattened_images_array)
 
@@ -26,4 +26,4 @@ def run_dp_svd(input_dir: str, output_dir: str, image_size: Tuple[int, int] = (1
 
 
 if __name__ == "__main__":
-    run_dp_svd(input_dir="datasets/yalefaces", output_dir="datasets/dp_svd", image_size=(100, 100))
+    run_dp_svd(input_dir="datasets/yalefaces", output_dir="datasets/dp_svd", epsilon=0.4, n_singular_values=15, block_size=25, image_size=(100, 100))  # (height, width)

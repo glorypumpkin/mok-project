@@ -4,7 +4,7 @@ from typing import Tuple
 import os
 from mok.preprocessing.image_preprocessing import preprocess_images_yalefaces
 
-def run_anonymization(
+def run_peep(
     input_dir: str,
     output_dir: str,
     epsilon_projection: float,
@@ -57,11 +57,11 @@ def run_anonymization(
     print("Anonymization process completed.")
 
 if __name__ == "__main__":
-    run_anonymization(
+    run_peep(
         input_dir="datasets/yalefaces",
         output_dir="datasets/peep",
+        epsilon_projection=1.0,
+        epsilon_eigenvectors=10.0,
         image_size=(100, 100),
         n_components_ratio=0.8,
-        epsilon_projection=1.0,
-        epsilon_eigenvectors=25.0,
     )

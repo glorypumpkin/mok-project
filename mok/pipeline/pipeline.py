@@ -16,59 +16,7 @@ from mok.pipeline.ml_controller import MLController
 from mok.config.settings import FOLDER_PATH, OUTPUT_FOLDER
 from mok.scripts.dp_svd import run_dp_svd
 from mok.scripts.k_same_pixel import run_k_same_pixel
-
-def run_anonymization(
-    input_dir: str,
-    output_dir: str,
-    image_size: Tuple[int, int] = (100, 100),
-    n_components_ratio: float = 0.8,
-    epsilon_projection: float = 0.3,
-    epsilon_eigenvectors: float = 0.3,
-) -> None:
-    """Run the anonymization (PEEP) pipeline and save reconstructed images.
-
-    This reuses functions from anonymization_process and overrides its module-level
-    configuration for image size and output directory at runtime.
-    """
-    # Ensure output directory exists and configure anonymization module constants
-    os.makedirs(output_dir, exist_ok=True)
-
-    print("Preprocessing images for anonymization...")
-    image_groups, (processed_count, total_images_count) = preprocess_images_yalefaces(folder_path=input_dir, image_size=image_size)
-    print(f"Out of {total_images_count} images, {processed_count} were successfully preprocessed")
-
-    for subject_id, images in image_groups.items():
-        flattened_images = [image_dict['flattened_image'] for image_dict in images]
-        flattened_images_array = np.array(flattened_images, dtype=np.float32)
-        n_samples, n_features = flattened_images_array.shape
-
-        n_components = min(max(1, int(n_components_ratio * n_samples)), n_features)
-
-        eigenvectors, projection, pca_object = ap.create_eigenfaces(flattened_images_array, n_components)
-        if eigenvectors is None or projection is None or pca_object is None:
-            print(f"Error creating eigenfaces for subject {subject_id}; skipping.")
-            continue
-
-        noised_projection = ap.add_noise(projection, epsilon=epsilon_projection)
-        noised_eigenvectors = ap.add_noise(eigenvectors, epsilon=epsilon_eigenvectors)
-        if noised_projection is None or noised_eigenvectors is None:
-            print(f"Error adding noise for subject {subject_id}; skipping.")
-            continue
-
-        reconstructed_images = ap.run_reconstruction(
-            pca_object,
-            noised_projection,
-            image_size,
-            noised_eigenvectors,
-        )
-        if not reconstructed_images:
-            print(f"Error reconstructing images for subject {subject_id}; skipping.")
-            continue
-
-        ap.save_images(reconstructed_images, subject_id, output_folder=output_dir)
-
-    print("Anonymization process completed.")
-
+from mok.scripts.anonymize_peep import run_peep
 
 def run_training(
     data_dir: str,
@@ -92,14 +40,15 @@ def run_training(
     return controller
 
 
-def save_evaluation_artifacts(output: dict, save_dir: str, model_name: str) -> None:
+def save_evaluation_artifacts(output: dict, save_dir: str, model_name: str, method: str) -> None:
     """Persist evaluation artifacts (report image, curves, confusion matrix)."""
     try:
+        
         os.makedirs(save_dir, exist_ok=True)
         # Save classification report image (base64 -> PNG)
         report_b64 = output.get("classification_report")
         if report_b64:
-            report_path = os.path.join(save_dir, f"{model_name}_classification_report.png")
+            report_path = os.path.join(save_dir, f"{model_name}_{method}_classification_report.png")
             with open(report_path, "wb") as f:
                 f.write(base64.b64decode(report_b64))
             print(f"Saved classification report: {report_path}")
@@ -107,7 +56,7 @@ def save_evaluation_artifacts(output: dict, save_dir: str, model_name: str) -> N
         # Save training curves image (if provided)
         curves_img = output.get("curves")
         if curves_img is not None and isinstance(curves_img, Image.Image):
-            curves_path = os.path.join(save_dir, f"{model_name}_training_curves.png")
+            curves_path = os.path.join(save_dir, f"{model_name}_{method}_training_curves.png")
             try:
                 curves_img.save(curves_path)
                 print(f"Saved training curves image: {curves_path}")
@@ -117,7 +66,7 @@ def save_evaluation_artifacts(output: dict, save_dir: str, model_name: str) -> N
         # Save confusion matrix as CSV
         cm = output.get("confusion_matrix")
         if cm is not None:
-            cm_csv_path = os.path.join(save_dir, f"{model_name}_confusion_matrix.csv")
+            cm_csv_path = os.path.join(save_dir, f"{model_name}_{method}_confusion_matrix.csv")
             try:
                 np.savetxt(cm_csv_path, cm, fmt="%d", delimiter=",")
                 print(f"Saved confusion matrix CSV: {cm_csv_path}")
@@ -177,7 +126,7 @@ def main():
     parser.add_argument(
         "--epsilon-eigenvectors",
         type=float,
-        default=25.0,
+        default=10.0,
         help="Differential privacy epsilon for the noised eigenvectors.",
     )
     parser.add_argument(
@@ -189,17 +138,28 @@ def main():
     parser.add_argument(
         "--k",
         type=int,
-        default=5,
+        default=10,
         help="Number of images to group for k-same-pixel anonymization.",
     )
-
+    parser.add_argument(
+        "--n-singular-values",
+        type=int,
+        default=15,
+        help="Number of singular values to keep for DP-SVD anonymization.",
+    )
+    parser.add_argument(
+        "--block-size",
+        type=int,
+        default=25,
+        help="Size of the blocks for block-based DP-SVD anonymization.",
+    )
     args = parser.parse_args()
 
-    image_size = (args.img_width, args.img_height)
+    image_size = (args.img_height, args.img_width)  # (height, width) for numpy convention
 
     print(f"\n=== STEP 1/2: Anonymization ({args.method}) ===")
     if args.method == "peep":
-        run_anonymization(
+        run_peep(
             input_dir=args.input_dir,
             output_dir="datasets/peep",
             image_size=image_size,
@@ -212,16 +172,18 @@ def main():
         run_k_same_pixel(
             input_dir=args.input_dir,
             output_dir="datasets/k_same_pixel_faces",
-            image_size=image_size,
             k=args.k,
+            image_size=image_size,
         )
         anonymized_dir = "datasets/k_same_pixel_faces"
     else:
         run_dp_svd(
             input_dir=args.input_dir,
             output_dir="datasets/dp_svd",
-            image_size=image_size,
             epsilon=args.epsilon_dp_svd,
+            n_singular_values=args.n_singular_values,
+            block_size=args.block_size,
+            image_size=image_size,
         )
         anonymized_dir = "datasets/dp_svd"
 
@@ -243,6 +205,7 @@ def main():
             controller.output_train,
             controller._model_save_dir,
             controller.MODEL_NAME,
+            args.method,
         )
 
     print("\nTraining completed.")

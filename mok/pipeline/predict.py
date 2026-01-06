@@ -6,7 +6,7 @@ import matplotlib.pyplot as plt
 import argparse
 import os
 
-from mok.scripts.anonymize_peep import run_anonymization as run_peep_anonymization
+from mok.scripts.anonymize_peep import run_peep
 from mok.scripts.dp_svd import run_dp_svd
 from mok.scripts.k_same_pixel import run_k_same_pixel
 SUBJECT_IDS = ["01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12", "13", "14", "15", "16"]
@@ -40,7 +40,8 @@ def plot_predictions(validation_results: list, method: str) -> None:
     plt.ylabel("Confidence")    
 
     # Save the plot to a file
-    save_path = f"data/results/validation_results_{method}.png"
+    os.makedirs("data/results", exist_ok=True)
+    save_path = os.path.join("data/results", f"validation_results_{method}.png")
     plt.savefig(save_path)
     plt.close()   
 
@@ -69,6 +70,8 @@ def anonymize_my_face_images(
     n_components_ratio: float = 0.8,
     k: int = 5,
     epsilon_dp_svd: float = 0.4,
+    n_singular_values: int = 4,
+    block_size: int = 20,
 ) -> str:
     """Apply the chosen anonymization to the my_face dataset before prediction."""
     if method == "none":
@@ -82,7 +85,7 @@ def anonymize_my_face_images(
         f"Anonymizing {input_dir} with {method}; results will go to {method_dir}."
     )
     if method == "peep":
-        run_peep_anonymization(
+        run_peep(
             input_dir=input_dir,
             output_dir=method_dir,
             image_size=image_size,
@@ -103,6 +106,8 @@ def anonymize_my_face_images(
             output_dir=method_dir,
             image_size=image_size,
             epsilon=epsilon_dp_svd,
+            n_singular_values=n_singular_values,
+            block_size=block_size,
         )
     else:
         raise ValueError(f"Unsupported anonymization method: {method}")
@@ -128,9 +133,11 @@ if __name__ == "__main__":
     parser.add_argument("--my-face-height", type=int, default=100)
     parser.add_argument("--my-face-n-components-ratio", type=float, default=0.8)
     parser.add_argument("--my-face-epsilon-projection", type=float, default=1.0)
-    parser.add_argument("--my-face-epsilon-eigenvectors", type=float, default=25.0)
-    parser.add_argument("--my-face-k", type=int, default=5)
+    parser.add_argument("--my-face-epsilon-eigenvectors", type=float, default=10.0)
+    parser.add_argument("--my-face-k", type=int, default=10)
     parser.add_argument("--my-face-epsilon-dp-svd", type=float, default=0.25)
+    parser.add_argument("--my-face-n-singular-values", type=int, default=4)
+    parser.add_argument("--my-face-block-size", type=int, default=20)
     args = parser.parse_args()
     my_face_anonymization = args.my_face_anonymization
     if my_face_anonymization == "none":
@@ -166,6 +173,8 @@ if __name__ == "__main__":
         n_components_ratio=args.my_face_n_components_ratio,
         k=args.my_face_k,
         epsilon_dp_svd=args.my_face_epsilon_dp_svd,
+        n_singular_values=args.my_face_n_singular_values,
+        block_size=args.my_face_block_size,
     )
 
     subject_id = args.my_face_subject_id
